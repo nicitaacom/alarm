@@ -5,10 +5,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,15 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,14 +115,14 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onClose) { Text("Cancel") }
+                SecondaryButton("Cancel", onClose)
                 Text(
                     if (isNew) "New alarm" else "Edit alarm",
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = ::save) { Text("Save") }
+                PrimaryButton("Save", ::save)
             }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -163,7 +164,7 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
 
                 RingSettingsSection(draft.ring) { draft = draft.copy(ring = it) }
 
-                Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (image != null) {
                         Image(
                             image,
@@ -172,23 +173,34 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp)),
                         )
                     }
-                    Row {
-                        TextButton(onClick = { pickImage.launch(arrayOf("image/*")) }) {
-                            Text(if (draft.imagePath == null) "Set image" else "Change image")
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton(
+                            if (draft.imagePath == null) "Set image" else "Change image",
+                            onClick = { pickImage.launch(arrayOf("image/*")) },
+                            modifier = Modifier.weight(1f),
+                        )
                         if (draft.imagePath != null) {
-                            TextButton(onClick = { draft = draft.copy(imagePath = null) }) { Text("Remove image") }
+                            SecondaryButton(
+                                "Remove image",
+                                onClick = { draft = draft.copy(imagePath = null) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
 
                 if (!isNew) {
-                    TextButton(onClick = {
-                        Scheduler.cancel(context, draft.id)
-                        Store.removeAlarm(draft.id)
-                        onClose()
-                    }) { Text("Delete alarm", color = MaterialTheme.colorScheme.error) }
+                    DangerButton(
+                        "Delete alarm",
+                        onClick = {
+                            Scheduler.cancel(context, draft.id)
+                            Store.removeAlarm(draft.id)
+                            onClose()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -198,19 +210,30 @@ private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 @Composable
 private fun DayPicker(days: Set<Int>, onChange: (Set<Int>) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DAY_NAMES.forEachIndexed { index, name ->
             val day = index + 1
             val selected = day in days
-            Surface(
-                shape = CircleShape,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.clip(CircleShape).clickable { onChange(if (selected) days - day else days + day) },
+            // equal widths: the 7 days line up whatever their letters are
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(ButtonShape)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                    )
+                    .toggleable(selected, role = Role.Checkbox) { onChange(if (it) days + day else days - day) },
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     name.take(2),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    },
                 )
             }
         }

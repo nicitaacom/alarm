@@ -5,19 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -130,12 +128,14 @@ fun TimerScreen(state: State) {
                 )
                 RingSettingsSection(ring) { ring = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    PrimaryButton(
+                        "Start",
                         onClick = { start(name.trim(), total, ring) },
                         enabled = total > 0,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Start") }
-                    OutlinedButton(
+                    )
+                    SecondaryButton(
+                        "Save timer",
                         onClick = {
                             focus.clearFocus()
                             val preset = TimerPreset(
@@ -148,7 +148,7 @@ fun TimerScreen(state: State) {
                         },
                         enabled = total > 0,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Save timer") }
+                    )
                 }
             }
         }
@@ -179,10 +179,11 @@ fun TimerScreen(state: State) {
                         Text(preset.name, style = MaterialTheme.typography.titleMedium)
                         Text(secondsText(preset.seconds.toLong()), style = MaterialTheme.typography.bodyMedium)
                     }
-                    TextButton(onClick = {
+                    DangerButton("Delete", onClick = {
                         Store.update { current -> current.copy(presets = current.presets.filterNot { it.id == preset.id }) }
-                    }) { Text("Delete") }
-                    FilledTonalButton(onClick = { start(preset.name, preset.seconds, preset.ring) }) { Text("Start") }
+                    })
+                    Spacer(Modifier.width(8.dp))
+                    PrimaryButton("Start", onClick = { start(preset.name, preset.seconds, preset.ring) })
                 }
             }
         }
@@ -202,10 +203,12 @@ private fun RunningCard(timer: RunningTimer, now: Long, onPauseResume: () -> Uni
             Text(timer.name, style = MaterialTheme.typography.titleMedium)
             Text(countdownText(timer.remaining(now)), fontSize = 44.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onPauseResume) {
-                    Text(if (timer.pausedRemaining == null) "Pause" else "Resume")
-                }
-                TextButton(onClick = onCancel) { Text("Cancel") }
+                PrimaryButton(
+                    if (timer.pausedRemaining == null) "Pause" else "Resume",
+                    onPauseResume,
+                    Modifier.weight(1f),
+                )
+                SecondaryButton("Cancel", onCancel, Modifier.weight(1f))
             }
         }
     }

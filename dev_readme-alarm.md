@@ -42,7 +42,7 @@ Everything is in the phone's device protected storage, so an alarm also rings af
 
 ## Ring settings
 
-An alarm and a timer use the same settings: volume, own song, "No sound", "No vibration".
+An alarm and a timer use the same settings: Sound on or off, the volume, own song, Vibration on or off.
 
 The volume is in dB below the loudest this phone can ring: 0 dB is the loudest, -60 dB is almost silent, 1 step is 0.5 dB.
 
@@ -54,3 +54,8 @@ So while something rings:
 3. `AlarmStream` puts Android's alarm volume back when the last song ends
 
 An alarm saved with the older percent volume is turned into dB when it is read, by `percentToDb` in `logic/Volume.kt`.
+
+## Buttons
+
+Every button comes from `ui/Buttons.kt`: `PrimaryButton`, `SecondaryButton`, `DangerButton`, `StepButton`. All have a
+filled background and the same 12 dp corner. Never use Material's `TextButton`: it has no background, so it reads as a label.

@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,16 +86,20 @@ class RingActivity : ComponentActivity() {
                     }
                 }
                 if (item.canSnooze) {
-                    FilledTonalButton(
+                    SecondaryButton(
+                        "Snooze ${RingService.SNOOZE_MINUTES} min",
                         onClick = { RingService.send(this@RingActivity, RingService.ACTION_SNOOZE) },
                         modifier = Modifier.fillMaxWidth().height(72.dp),
-                    ) { Text("Snooze ${RingService.SNOOZE_MINUTES} min", fontSize = 20.sp) }
+                        textSize = 20.sp,
+                    )
                     Spacer(Modifier.height(16.dp))
                 }
-                Button(
+                PrimaryButton(
+                    "Stop",
                     onClick = { RingService.send(this@RingActivity, RingService.ACTION_STOP) },
                     modifier = Modifier.fillMaxWidth().height(88.dp),
-                ) { Text("Stop", fontSize = 28.sp) }
+                    textSize = 28.sp,
+                )
             }
         }
     }

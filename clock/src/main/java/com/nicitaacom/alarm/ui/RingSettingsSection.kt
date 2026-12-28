@@ -7,10 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -19,12 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.nicitaacom.alarm.R
 import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.RingSettings
 import com.nicitaacom.alarm.ring.RingOutput
@@ -32,7 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Sound, vibration, volume and song: the same controls for an alarm and a timer. */
+/** Sound, volume, song and vibration: the same controls for an alarm and a timer. */
 @Composable
 fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit) {
     val context = LocalContext.current
@@ -61,53 +68,78 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
         }
     }
 
-    Column(Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = !settings.sound,
-                onClick = {
-                    stopPreview()
-                    onChange(settings.copy(sound = !settings.sound))
-                },
-                label = { Text("No sound") },
-            )
-            FilterChip(
-                selected = !settings.vibrate,
-                onClick = { onChange(settings.copy(vibrate = !settings.vibrate)) },
-                label = { Text("No vibration") },
-            )
-        }
-        if (!settings.sound) return@Column
-
-        VolumeControl(settings.volumeDb) {
-            onChange(settings.copy(volumeDb = it))
-            if (playing) output.setVolume(it)
-        }
-        Text(
-            settings.songName ?: "Phone's default alarm sound",
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row {
-            TextButton(onClick = {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ToggleRow("Sound", settings.sound) {
                 stopPreview()
-                pickSong.launch(arrayOf("audio/*"))
-            }) { Text("Own song") }
-            if (settings.songPath != null) {
-                TextButton(onClick = {
-                    stopPreview()
-                    onChange(settings.copy(songPath = null, songName = null))
-                }) { Text("Default") }
+                onChange(settings.copy(sound = it))
             }
-            TextButton(onClick = {
-                if (playing) {
-                    stopPreview()
-                } else {
-                    output.start(settings.copy(vibrate = false))
-                    playing = true
+            if (settings.sound) {
+                VolumeControl(settings.volumeDb) {
+                    onChange(settings.copy(volumeDb = it))
+                    if (playing) output.setVolume(it)
                 }
-            }) { Text(if (playing) "Stop preview" else "Preview") }
+                Text(
+                    settings.songName ?: "Phone's default alarm sound",
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(
+                        "Own song",
+                        onClick = {
+                            stopPreview()
+                            pickSong.launch(arrayOf("audio/*"))
+                        },
+                        modifier = Modifier.weight(1f),
+                        icon = R.drawable.ic_music,
+                    )
+                    if (settings.songPath != null) {
+                        SecondaryButton(
+                            "Default sound",
+                            onClick = {
+                                stopPreview()
+                                onChange(settings.copy(songPath = null, songName = null))
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            ToggleRow("Vibration", settings.vibrate) { onChange(settings.copy(vibrate = it)) }
+            if (settings.sound) {
+                SecondaryButton(
+                    if (playing) "Stop" else "Preview",
+                    onClick = {
+                        if (playing) {
+                            stopPreview()
+                        } else {
+                            output.start(settings.copy(vibrate = false))
+                            playing = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    icon = if (playing) R.drawable.ic_stop else R.drawable.ic_play,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ToggleRow(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null)
     }
 }

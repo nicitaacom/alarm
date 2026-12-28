@@ -14,13 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -85,25 +82,26 @@ fun StopwatchScreen(state: State) {
                     fontFamily = FontFamily.Monospace,
                     modifier = Modifier.padding(vertical = 24.dp),
                 )
-                Button(
+                PrimaryButton(
+                    when {
+                        watch.running -> "Stop"
+                        watch.accumulated > 0 -> "Continue"
+                        else -> "Start"
+                    },
                     onClick = {
                         val elapsed = SystemClock.elapsedRealtime()
                         val wall = System.currentTimeMillis()
                         set(if (watch.running) watch.stop(elapsed, wall, bootCount) else watch.start(elapsed, wall, bootCount))
                     },
                     modifier = Modifier.fillMaxWidth().height(72.dp),
-                ) {
-                    Text(
-                        when {
-                            watch.running -> "Stop"
-                            watch.accumulated > 0 -> "Continue"
-                            else -> "Start"
-                        },
-                        fontSize = 22.sp,
-                    )
-                }
+                    textSize = 22.sp,
+                )
                 if (watch.running) {
-                    TextButton(onClick = { set(watch.copy(laps = watch.laps + millisNow())) }) { Text("Lap") }
+                    SecondaryButton(
+                        "Lap",
+                        onClick = { set(watch.copy(laps = watch.laps + millisNow())) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp),
+                    )
                 } else if (watch.accumulated > 0) {
                     OutlinedTextField(
                         value = name,
@@ -113,12 +111,12 @@ fun StopwatchScreen(state: State) {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = {
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton("Reset", modifier = Modifier.weight(1f), onClick = {
                             name = ""
                             set(Stopwatch())
-                        }) { Text("Reset") }
-                        FilledTonalButton(onClick = {
+                        })
+                        SecondaryButton("Save time", modifier = Modifier.weight(1f), onClick = {
                             val saved = SavedTime(
                                 Store.nextId(),
                                 name.trim().ifBlank { suggestedName },
@@ -128,7 +126,7 @@ fun StopwatchScreen(state: State) {
                             )
                             name = ""
                             Store.update { it.copy(savedTimes = listOf(saved) + it.savedTimes, stopwatch = Stopwatch()) }
-                        }) { Text("Save time") }
+                        })
                     }
                 }
             }
@@ -170,7 +168,7 @@ fun StopwatchScreen(state: State) {
                         }
                         Text("${stopwatchText(saved.millis)} · $date$laps", style = MaterialTheme.typography.bodySmall)
                     }
-                    TextButton(onClick = { deleting = saved }) { Text("Delete") }
+                    DangerButton("Delete", onClick = { deleting = saved })
                 }
             }
         }
@@ -183,7 +181,8 @@ fun StopwatchScreen(state: State) {
             title = { Text("Rename") },
             text = { OutlinedTextField(value = newName, onValueChange = { newName = it }, singleLine = true) },
             confirmButton = {
-                TextButton(
+                PrimaryButton(
+                    "Save",
                     onClick = {
                         Store.update { current ->
                             current.copy(
@@ -195,9 +194,9 @@ fun StopwatchScreen(state: State) {
                         renaming = null
                     },
                     enabled = newName.isNotBlank(),
-                ) { Text("Save") }
+                )
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+            dismissButton = { SecondaryButton("Cancel", onClick = { renaming = null }) },
         )
     }
 
@@ -206,14 +205,14 @@ fun StopwatchScreen(state: State) {
             onDismissRequest = { deleting = null },
             title = { Text("Delete \"${saved.name}\"?") },
             confirmButton = {
-                TextButton(onClick = {
+                DangerButton("Delete", onClick = {
                     Store.update { current ->
                         current.copy(savedTimes = current.savedTimes.filterNot { it.id == saved.id })
                     }
                     deleting = null
-                }) { Text("Delete") }
+                })
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { SecondaryButton("Cancel", onClick = { deleting = null }) },
         )
     }
 }

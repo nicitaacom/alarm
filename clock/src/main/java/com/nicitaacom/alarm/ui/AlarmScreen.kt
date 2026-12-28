@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nicitaacom.alarm.R
 import com.nicitaacom.alarm.data.Alarm
 import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.Store
@@ -107,13 +108,16 @@ fun AlarmScreen(alarms: List<Alarm>, onOpen: (Alarm) -> Unit) {
                 )
             }
         }
-        ExtendedFloatingActionButton(
+        PrimaryButton(
+            "New alarm",
             onClick = {
                 val time = ZonedDateTime.now().plusMinutes(1)
                 onOpen(Alarm(hour = time.hour, minute = time.minute))
             },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) { Text("+  New alarm") }
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp).height(56.dp),
+            icon = R.drawable.ic_plus,
+            textSize = 17.sp,
+        )
     }
 }
 
