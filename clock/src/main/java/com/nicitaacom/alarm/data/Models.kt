@@ -1,18 +1,20 @@
 package com.nicitaacom.alarm.data
 
+import com.nicitaacom.alarm.logic.percentToDb
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** How one alarm or timer rings. [songPath] null = the phone's default alarm sound. */
 data class RingSettings(
-    val volume: Int = 70,
+    /** 0 = the loudest this phone can ring, -60 = almost silent */
+    val volumeDb: Float = -10f,
     val songPath: String? = null,
     val songName: String? = null,
     val vibrate: Boolean = true,
     val sound: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("volume", volume)
+        .put("volumeDb", volumeDb.toDouble())
         .put("songPath", songPath)
         .put("songName", songName)
         .put("vibrate", vibrate)
@@ -20,7 +22,11 @@ data class RingSettings(
 
     companion object {
         fun fromJson(json: JSONObject) = RingSettings(
-            volume = json.getInt("volume"),
+            volumeDb = if (json.has("volumeDb")) {
+                json.getDouble("volumeDb").toFloat()
+            } else {
+                percentToDb(json.getInt("volume"))
+            },
             songPath = json.stringOrNull("songPath"),
             songName = json.stringOrNull("songName"),
             vibrate = json.getBoolean("vibrate"),

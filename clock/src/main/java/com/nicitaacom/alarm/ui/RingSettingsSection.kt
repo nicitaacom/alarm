@@ -6,12 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,18 +19,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.RingSettings
 import com.nicitaacom.alarm.ring.RingOutput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /** Sound, vibration, volume and song: the same controls for an alarm and a timer. */
 @Composable
@@ -49,6 +46,8 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
         playing = false
     }
     DisposableEffect(Unit) { onDispose { output.stop() } }
+    // leaving the app, or an alarm that covers the screen, ends the preview
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { stopPreview() }
 
     val pickSong = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -80,21 +79,9 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
         }
         if (!settings.sound) return@Column
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Volume")
-            Spacer(Modifier.width(12.dp))
-            Slider(
-                value = settings.volume.toFloat(),
-                onValueChange = {
-                    val volume = it.roundToInt()
-                    onChange(settings.copy(volume = volume))
-                    if (playing) output.setVolume(volume)
-                },
-                valueRange = 5f..100f,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(12.dp))
-            Text("${settings.volume}%")
+        VolumeControl(settings.volumeDb) {
+            onChange(settings.copy(volumeDb = it))
+            if (playing) output.setVolume(it)
         }
         Text(
             settings.songName ?: "Phone's default alarm sound",

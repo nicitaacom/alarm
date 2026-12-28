@@ -10,18 +10,19 @@ import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import com.nicitaacom.alarm.data.RingSettings
+import com.nicitaacom.alarm.logic.playerGain
 import java.io.File
-import kotlin.math.roundToInt
 
 /**
  * Plays 1 song on Android's alarm channel at the chosen volume, and vibrates. The phone's own alarm
- * volume is put back on [stop].
+ * volume is put back on [stop], see [AlarmStream].
  */
 class RingOutput(private val context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val vibrator = context.getSystemService(Vibrator::class.java)
     private var player: MediaPlayer? = null
-    private var volumeBefore: Int? = null
+    private var raised = false
+    private var gain = 1f
 
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -34,33 +35,24 @@ class RingOutput(private val context: Context) {
         if (settings.vibrate) vibrate()
     }
 
-    fun setVolume(percent: Int) {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-        val level = (max * percent / 100f).roundToInt().coerceIn(1, max)
-        try {
-            if (volumeBefore == null) volumeBefore = audio.getStreamVolume(AudioManager.STREAM_ALARM)
-            audio.setStreamVolume(AudioManager.STREAM_ALARM, level, 0)
-        } catch (error: SecurityException) {
-            // Do Not Disturb can forbid volume changes: the song then plays at the phone's alarm volume
-        }
+    /** Also moves a song that is already playing, see [RingSettings.volumeDb]. */
+    fun setVolume(db: Float) {
+        gain = playerGain(db, AlarmStream.belowTop(audio))
+        player?.setVolume(gain, gain)
     }
 
     fun stop() {
         player?.release()
         player = null
         vibrator.cancel()
-        volumeBefore?.let {
-            try {
-                audio.setStreamVolume(AudioManager.STREAM_ALARM, it, 0)
-            } catch (error: SecurityException) {
-                // same Do Not Disturb case as in setVolume
-            }
-        }
-        volumeBefore = null
+        if (raised) AlarmStream.putBack(audio)
+        raised = false
     }
 
     private fun play(settings: RingSettings) {
-        setVolume(settings.volume)
+        AlarmStream.raise(audio)
+        raised = true
+        setVolume(settings.volumeDb)
         val own = settings.songPath?.let { File(it) }?.takeIf { it.exists() }?.let { Uri.fromFile(it) }
         // the picked song, or else the phone's alarm sound, or else its ringtone
         val sources = listOfNotNull(
@@ -79,6 +71,8 @@ class RingOutput(private val context: Context) {
             player.setDataSource(context, source)
             player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
             player.isLooping = true
+            // before the 1st sound, so it never starts loud
+            player.setVolume(gain, gain)
             player.prepare()
             player.start()
             player

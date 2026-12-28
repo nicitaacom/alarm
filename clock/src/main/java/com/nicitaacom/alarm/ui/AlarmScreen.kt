@@ -42,6 +42,7 @@ import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.Store
 import com.nicitaacom.alarm.logic.clockText
 import com.nicitaacom.alarm.logic.daysText
+import com.nicitaacom.alarm.logic.dbText
 import com.nicitaacom.alarm.logic.nextTrigger
 import com.nicitaacom.alarm.logic.untilText
 import com.nicitaacom.alarm.ring.Scheduler
@@ -128,7 +129,7 @@ private fun AlarmRow(alarm: Alarm, onOpen: () -> Unit, onToggle: (Boolean) -> Un
     val modes = listOfNotNull(
         "no sound".takeIf { !alarm.ring.sound },
         "no vibration".takeIf { !alarm.ring.vibrate },
-        "${alarm.ring.volume}%".takeIf { alarm.ring.sound },
+        dbText(alarm.ring.volumeDb).takeIf { alarm.ring.sound },
         alarm.snoozeAt?.let { "snoozed, rings ${untilText(it - System.currentTimeMillis())}" },
     ).joinToString(" · ")
 

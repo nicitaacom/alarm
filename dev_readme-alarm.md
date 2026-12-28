@@ -19,7 +19,7 @@ All under `clock/src/main/java/com/nicitaacom/alarm/`
 | Folder | What it holds |
 | --- | --- |
 | `data/` | the saved alarms, timers and times, and the copies of picked songs and images |
-| `logic/` | the next ring time and the time texts, covered by unit tests |
+| `logic/` | the next ring time, the dB volume and the texts, covered by unit tests |
 | `ring/` | scheduling, the ringing service, sound, vibration, notifications |
 | `ui/` | the 3 tabs, the alarm editor and the ringing screen |
 
@@ -44,4 +44,13 @@ Everything is in the phone's device protected storage, so an alarm also rings af
 
 An alarm and a timer use the same settings: volume, own song, "No sound", "No vibration".
 
-The volume is the phone's own alarm volume: it is set while ringing and put back afterwards.
+The volume is in dB below the loudest this phone can ring: 0 dB is the loudest, -60 dB is almost silent, 1 step is 0.5 dB.
+
+Android's own alarm volume is too rough for that: the Shark 9 has 7 steps, and the quietest is only 29.7 dB below the loudest.
+So while something rings:
+
+1. `AlarmStream` sets Android's alarm volume to its top step
+2. `RingOutput` lowers the song from there to the chosen dB with `MediaPlayer.setVolume`
+3. `AlarmStream` puts Android's alarm volume back when the last song ends
+
+An alarm saved with the older percent volume is turned into dB when it is read, by `percentToDb` in `logic/Volume.kt`.
