@@ -41,6 +41,10 @@ class RingOutput(private val context: Context) {
         player?.setVolume(gain, gain)
     }
 
+    fun setVibration(on: Boolean) {
+        if (on) vibrate() else vibrator.cancel()
+    }
+
     fun stop() {
         player?.release()
         player = null

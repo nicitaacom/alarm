@@ -113,15 +113,21 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
                     }
                 }
             }
-            ToggleRow("Vibration", settings.vibrate) { onChange(settings.copy(vibrate = it)) }
-            if (settings.sound) {
+            ToggleRow("Vibration", settings.vibrate) {
+                onChange(settings.copy(vibrate = it))
+                if (playing) {
+                    if (it || settings.sound) output.setVibration(it) else stopPreview()
+                }
+            }
+            // the same sound and vibration as the real ring
+            if (settings.sound || settings.vibrate) {
                 SecondaryButton(
                     if (playing) "Stop" else "Preview",
                     onClick = {
                         if (playing) {
                             stopPreview()
                         } else {
-                            output.start(settings.copy(vibrate = false))
+                            output.start(settings)
                             playing = true
                         }
                     },
