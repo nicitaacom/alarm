@@ -73,6 +73,8 @@ Everything is in the phone's device protected storage, so an alarm also rings af
 An alarm and a timer use the same settings: Sound on or off, the volume, own song, Vibration on or off.
 
 The volume is in dB below the loudest this phone can ring: 0 dB is the loudest, -60 dB is almost silent, 1 step is 0.5 dB.
+A new alarm or timer starts at -40 dB.
+
 Android's own alarm volume is too rough for that: the Shark 9 has 7 steps, and the quietest is only 29.7 dB below the loudest.
 So while something rings:
 

@@ -7,7 +7,7 @@ import org.json.JSONObject
 /** How one alarm or timer rings. [songPath] null = the phone's default alarm sound. */
 data class RingSettings(
     /** 0 = the loudest this phone can ring, -60 = almost silent */
-    val volumeDb: Float = -10f,
+    val volumeDb: Float = -40f,
     val songPath: String? = null,
     val songName: String? = null,
     val vibrate: Boolean = true,
