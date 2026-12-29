@@ -44,16 +44,13 @@ data class Stopwatch(
         .put("laps", JSONArray(laps))
 
     companion object {
-        fun fromJson(json: JSONObject): Stopwatch {
-            val laps = json.getJSONArray("laps")
-            return Stopwatch(
-                running = json.getBoolean("running"),
-                accumulated = json.getLong("accumulated"),
-                startedElapsed = json.getLong("startedElapsed"),
-                startedWall = json.getLong("startedWall"),
-                bootCount = json.getInt("bootCount"),
-                laps = (0 until laps.length()).map { laps.getLong(it) },
-            )
-        }
+        fun fromJson(json: JSONObject) = Stopwatch(
+            running = json.getBoolean("running"),
+            accumulated = json.getLong("accumulated"),
+            startedElapsed = json.getLong("startedElapsed"),
+            startedWall = json.getLong("startedWall"),
+            bootCount = json.getInt("bootCount"),
+            laps = json.longs("laps"),
+        )
     }
 }

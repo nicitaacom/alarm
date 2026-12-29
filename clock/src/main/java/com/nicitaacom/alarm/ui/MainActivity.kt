@@ -99,8 +99,9 @@ class MainActivity : ComponentActivity() {
     private fun Home() {
         val state by Store.state.collectAsState()
         // the alarm open in the editor: its starting values, kept across the file picker
-        var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Alarm?>(null) }
-
+        var editing by rememberSaveable(stateSaver = jsonSaver<Alarm?>(Alarm::toJson, Alarm::fromJson)) {
+            mutableStateOf<Alarm?>(null)
+        }
         var inSettings by rememberSaveable { mutableStateOf(false) }
         // what was typed on a tab is still there after another tab, the editor or the settings
         val tabs = rememberSaveableStateHolder()

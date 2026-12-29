@@ -130,26 +130,27 @@ fun StepButton(@DrawableRes icon: Int, description: String, onStep: () -> Unit, 
             delay(70)
         }
     }
-    Button(
-        // lifting the finger after a hold is not 1 more step
-        onClick = { if (!held) onStep() },
-        modifier = modifier.size(56.dp),
-        shape = ButtonShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ),
-        contentPadding = PaddingValues(0.dp),
-        interactionSource = interaction,
-    ) { Icon(painterResource(icon), contentDescription = description) }
+    // lifting the finger after a hold is not 1 more step
+    SquareButton(icon, description, { if (!held) onStep() }, modifier.size(56.dp), interaction)
 }
 
 /** A square button with only an icon, such as the gear. */
 @Composable
-fun IconSquareButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun IconSquareButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    SquareButton(icon, description, onClick, modifier.size(48.dp))
+
+@Composable
+private fun SquareButton(
+    @DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    interaction: MutableInteractionSource? = null,
+) {
     Button(
         onClick = onClick,
-        modifier = modifier.size(48.dp),
+        modifier = modifier,
+        interactionSource = interaction,
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,

@@ -1,5 +1,7 @@
 package com.nicitaacom.alarm.logic
 
+fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
+
 /**
  * A 2-digit time box after [digit] is typed into [old]: it always holds the last 2 digits typed, so
  * typing over a filled box needs no delete first. Above [max], only the new digit stays.

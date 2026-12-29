@@ -38,8 +38,8 @@ import com.nicitaacom.alarm.data.Store
 import com.nicitaacom.alarm.data.TimerPreset
 import com.nicitaacom.alarm.logic.countdownText
 import com.nicitaacom.alarm.logic.secondsText
-import com.nicitaacom.alarm.ring.Notifications
-import com.nicitaacom.alarm.ring.Scheduler
+import com.nicitaacom.alarm.logic.twoDigits
+import com.nicitaacom.alarm.ring.Timers
 import kotlinx.coroutines.delay
 
 @Composable
@@ -74,7 +74,7 @@ fun TimerScreen(state: State) {
             endAt = System.currentTimeMillis() + length * 1000L,
             ring = settings,
         )
-        change(context, timer)
+        Timers.save(context, timer)
     }
 
     LazyColumn(
@@ -93,13 +93,9 @@ fun TimerScreen(state: State) {
                     } else {
                         timer.copy(endAt = System.currentTimeMillis() + paused, pausedRemaining = null)
                     }
-                    change(context, changed)
+                    Timers.save(context, changed)
                 },
-                onCancel = {
-                    Scheduler.cancelTimer(context, timer.id)
-                    Notifications.cancelTimer(context, timer.id)
-                    Store.removeTimer(timer.id)
-                },
+                onCancel = { Timers.remove(context, timer.id) },
             )
         }
 
@@ -164,9 +160,9 @@ fun TimerScreen(state: State) {
             // tapping the row fills the fields above, so a saved timer can be changed before Start
             Card(
                 Modifier.fillMaxWidth().clickable {
-                    hours = (preset.seconds / 3600).toString()
-                    minutes = (preset.seconds / 60 % 60).toString()
-                    seconds = (preset.seconds % 60).toString()
+                    hours = twoDigits(preset.seconds / 3600)
+                    minutes = twoDigits(preset.seconds / 60 % 60)
+                    seconds = twoDigits(preset.seconds % 60)
                     name = preset.name
                     picked = preset.ring
                 },
@@ -185,12 +181,6 @@ fun TimerScreen(state: State) {
             }
         }
     }
-}
-
-private fun change(context: android.content.Context, timer: RunningTimer) {
-    Store.putTimer(timer)
-    Scheduler.schedule(context, timer)
-    Notifications.showTimer(context, timer)
 }
 
 @Composable

@@ -201,19 +201,20 @@ data class SavedTime(
         .put("laps", JSONArray(laps))
 
     companion object {
-        fun fromJson(json: JSONObject): SavedTime {
-            val laps = json.getJSONArray("laps")
-            return SavedTime(
-                id = json.getLong("id"),
-                name = json.getString("name"),
-                millis = json.getLong("millis"),
-                savedAt = json.getLong("savedAt"),
-                laps = (0 until laps.length()).map { laps.getLong(it) },
-            )
-        }
+        fun fromJson(json: JSONObject) = SavedTime(
+            id = json.getLong("id"),
+            name = json.getString("name"),
+            millis = json.getLong("millis"),
+            savedAt = json.getLong("savedAt"),
+            laps = json.longs("laps"),
+        )
     }
 }
 
 fun JSONObject.stringOrNull(key: String): String? = if (isNull(key)) null else getString(key)
 
 fun JSONObject.longOrNull(key: String): Long? = if (isNull(key)) null else getLong(key)
+
+fun JSONObject.longs(key: String): List<Long> = getJSONArray(key).let { array ->
+    (0 until array.length()).map { array.getLong(it) }
+}

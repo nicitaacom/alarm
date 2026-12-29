@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -27,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nicitaacom.alarm.R
 import com.nicitaacom.alarm.data.ClockSettings
@@ -104,52 +101,18 @@ private fun AlarmSettings(settings: ClockSettings) {
 @Composable
 private fun TimerSettings(settings: ClockSettings) {
     val preview = rememberPreview()
-    val pickSong = rememberSongPicker { picked ->
-        change { it.copy(timerSongPath = picked.path, timerSongName = picked.name) }
-    }
     Section("Timers") {
         Text("Timer sound", style = MaterialTheme.typography.titleMedium)
-        Text(
-            settings.timerSongName ?: "Phone's default alarm sound",
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        SongPicker(
+            preview,
+            name = settings.timerSongName ?: DEFAULT_SOUND_NAME,
+            hasOwnSong = settings.timerSongPath != null,
+            onPicked = { picked -> change { it.copy(timerSongPath = picked.path, timerSongName = picked.name) } },
+            onDefault = { change { it.copy(timerSongPath = null, timerSongName = null) } },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton(
-                "Own song",
-                onClick = {
-                    preview.stop()
-                    pickSong()
-                },
-                modifier = Modifier.weight(1f),
-                icon = R.drawable.ic_music,
-            )
-            if (settings.timerSongPath != null) {
-                SecondaryButton(
-                    "Default sound",
-                    onClick = {
-                        preview.stop()
-                        change { it.copy(timerSongPath = null, timerSongName = null) }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        SecondaryButton(
-            if (preview.playing) "Stop" else "Preview",
-            onClick = {
-                if (preview.playing) {
-                    preview.stop()
-                } else {
-                    preview.start(
-                        RingSettings(vibrate = false)
-                            .withDefaultSong(settings.timerSongPath, settings.timerSongName),
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            icon = if (preview.playing) R.drawable.ic_stop else R.drawable.ic_play,
+        PreviewButton(
+            preview,
+            RingSettings(vibrate = false).withDefaultSong(settings.timerSongPath, settings.timerSongName),
         )
         RampRow(settings.timerRampSeconds) { seconds -> change { it.copy(timerRampSeconds = seconds) } }
         Row(
@@ -167,12 +130,7 @@ private fun TimerSettings(settings: ClockSettings) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
-    }
+    SectionCard { content() }
 }
 
 @Composable

@@ -40,13 +40,12 @@ import androidx.compose.ui.unit.sp
 import com.nicitaacom.alarm.R
 import com.nicitaacom.alarm.data.Alarm
 import com.nicitaacom.alarm.data.MediaFiles
-import com.nicitaacom.alarm.data.Store
 import com.nicitaacom.alarm.logic.clockText
 import com.nicitaacom.alarm.logic.daysText
 import com.nicitaacom.alarm.logic.dbText
 import com.nicitaacom.alarm.logic.nextTrigger
 import com.nicitaacom.alarm.logic.untilText
-import com.nicitaacom.alarm.ring.Scheduler
+import com.nicitaacom.alarm.ring.Alarms
 import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 
@@ -103,8 +102,7 @@ fun AlarmScreen(alarms: List<Alarm>, onOpen: (Alarm) -> Unit) {
                     onOpen = { onOpen(alarm) },
                     onToggle = { on ->
                         val changed = alarm.copy(enabled = on, snoozeAt = null)
-                        Store.putAlarm(changed)
-                        Scheduler.schedule(context, changed)
+                        Alarms.save(context, changed)
                         if (on) showRingsIn(context, changed)
                     },
                 )

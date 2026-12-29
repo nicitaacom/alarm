@@ -1,9 +1,6 @@
 package com.nicitaacom.alarm.ui
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,9 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,24 +48,13 @@ import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.Store
 import com.nicitaacom.alarm.logic.DAY_NAMES
 import com.nicitaacom.alarm.logic.daysText
-import com.nicitaacom.alarm.ring.Scheduler
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-
-/** Keeps a half-filled alarm while the file picker is open, even if Android drops the screen. */
-val AlarmSaver = Saver<Alarm, String>(
-    save = { it.toJson().toString() },
-    restore = { Alarm.fromJson(JSONObject(it)) },
-)
+import com.nicitaacom.alarm.logic.twoDigits
+import com.nicitaacom.alarm.ring.Alarms
 
 @Composable
 fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var draft by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf(start) }
-    val latest by rememberUpdatedState(draft)
+    var draft by rememberSaveable(stateSaver = jsonSaver<Alarm>(Alarm::toJson, Alarm::fromJson)) { mutableStateOf(start) }
     var hour by rememberSaveable { mutableStateOf(twoDigits(start.hour)) }
     var minute by rememberSaveable { mutableStateOf(twoDigits(start.minute)) }
     val focus = LocalFocusManager.current
@@ -81,17 +64,7 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
     // a new alarm opens with the number keyboard up: 4 digits set the time
     LaunchedEffect(Unit) { if (isNew) hourFocus.requestFocus() }
 
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val picked = withContext(Dispatchers.IO) { MediaFiles.copy(context, uri) }
-            if (picked == null) {
-                Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
-            } else {
-                draft = latest.copy(imagePath = picked.path)
-            }
-        }
-    }
+    val pickImage = rememberFilePicker("image/*") { draft = draft.copy(imagePath = it.path) }
     val image = remember(draft.imagePath) {
         draft.imagePath?.let { MediaFiles.loadImage(it, 800) }?.asImageBitmap()
     }
@@ -105,8 +78,7 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
             enabled = true,
             snoozeAt = null,
         )
-        Store.putAlarm(saved)
-        Scheduler.schedule(context, saved)
+        Alarms.save(context, saved)
         showRingsIn(context, saved)
         onClose()
     }
@@ -176,7 +148,7 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SecondaryButton(
                             if (draft.imagePath == null) "Set image" else "Change image",
-                            onClick = { pickImage.launch(arrayOf("image/*")) },
+                            onClick = pickImage,
                             modifier = Modifier.weight(1f),
                         )
                         if (draft.imagePath != null) {
@@ -193,8 +165,7 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
                     DangerButton(
                         "Delete alarm",
                         onClick = {
-                            Scheduler.cancel(context, draft.id)
-                            Store.removeAlarm(draft.id)
+                            Alarms.delete(context, draft.id)
                             onClose()
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -205,8 +176,6 @@ fun AlarmEditor(start: Alarm, onClose: () -> Unit) {
         }
     }
 }
-
-private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 @Composable
 private fun DayPicker(days: Set<Int>, onChange: (Set<Int>) -> Unit) {
