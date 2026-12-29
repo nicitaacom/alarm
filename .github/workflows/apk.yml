@@ -1,0 +1,48 @@
+name: APK
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: 17
+
+      # the same key every time, so a new APK installs over the old one and the saved alarms stay
+      - name: Restore the signing key
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+            echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No SIGNING_KEYSTORE_BASE64 secret, Android refuses this APK over an installed Alarm"
+          fi
+
+      - name: Test and build
+        run: ./gradlew :clock:testDebugUnitTest :clock:assembleDebug
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp clock/build/outputs/apk/debug/clock-debug.apk alarm.apk
+          notes="Built from $GITHUB_SHA. Download alarm.apk on the phone and open it."
+          if [ -z "$SIGNING_KEYSTORE_FILE" ]; then
+            notes="$notes Signed with a one-off key: Android refuses it over an installed Alarm."
+          fi
+          tag="build-$GITHUB_RUN_NUMBER"
+          git tag -f "$tag" && git push -f origin "$tag"
+          gh release create "$tag" alarm.apk --verify-tag --title "Alarm build $GITHUB_RUN_NUMBER" --notes "$notes"

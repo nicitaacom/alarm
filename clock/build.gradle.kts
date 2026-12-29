@@ -17,6 +17,9 @@ android {
         versionName = "1.0"
     }
 
+    // GitHub Actions passes the signing key here. Without it the computer's own debug key signs
+    System.getenv("SIGNING_KEYSTORE_FILE")?.let { signingConfigs.getByName("debug").storeFile = file(it) }
+
     buildTypes {
         release {
             isMinifyEnabled = false

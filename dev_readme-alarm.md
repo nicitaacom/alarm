@@ -12,6 +12,11 @@ adb install -r clock/build/outputs/apk/debug/clock-debug.apk
 
 `local.properties` holds `sdk.dir=/usr/lib/android-sdk` and is not in git.
 
+Each push to `production` runs `.github/workflows/apk.yml`: it runs the unit tests, builds the APK and publishes it
+as `alarm.apk` in a new release on GitHub. It signs with the key in the repository secret `SIGNING_KEYSTORE_BASE64`,
+which holds the computer's `~/.config/.android/debug.keystore`, so the APK installs over the one on the phone. Without the secret each
+build has its own key, and Android refuses to install it over an installed Alarm.
+
 ## Folders
 
 All under `clock/src/main/java/com/nicitaacom/alarm/`
