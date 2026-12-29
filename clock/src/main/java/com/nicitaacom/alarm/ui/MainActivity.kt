@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -101,6 +102,8 @@ class MainActivity : ComponentActivity() {
         var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Alarm?>(null) }
 
         var inSettings by rememberSaveable { mutableStateOf(false) }
+        // what was typed on a tab is still there after another tab, the editor or the settings
+        val tabs = rememberSaveableStateHolder()
 
         AskForNotifications()
 
@@ -143,10 +146,12 @@ class MainActivity : ComponentActivity() {
                 }
                 MissingPermission()
                 Box(Modifier.weight(1f)) {
-                    when (tab) {
-                        TAB_TIMER -> TimerScreen(state)
-                        TAB_STOPWATCH -> StopwatchScreen(state)
-                        else -> AlarmScreen(state.alarms) { editing = it }
+                    tabs.SaveableStateProvider(tab) {
+                        when (tab) {
+                            TAB_TIMER -> TimerScreen(state)
+                            TAB_STOPWATCH -> StopwatchScreen(state)
+                            else -> AlarmScreen(state.alarms) { editing = it }
+                        }
                     }
                 }
             }
