@@ -69,10 +69,11 @@ fun showRingsIn(context: Context, alarm: Alarm) {
 @Composable
 fun AlarmScreen(alarms: List<Alarm>, onOpen: (Alarm) -> Unit) {
     val context = LocalContext.current
-    val now by produceState(System.currentTimeMillis()) {
+    // read again when an alarm changes: with an older time a 10 min snooze shows "in 11 min"
+    val now by produceState(System.currentTimeMillis(), alarms) {
         while (true) {
-            delay(5_000)
             value = System.currentTimeMillis()
+            delay(5_000)
         }
     }
     val soonest = alarms.mapNotNull { nextRingAt(it) }.minOrNull()
@@ -98,6 +99,7 @@ fun AlarmScreen(alarms: List<Alarm>, onOpen: (Alarm) -> Unit) {
             items(alarms, key = { it.id }) { alarm ->
                 AlarmRow(
                     alarm,
+                    now,
                     onOpen = { onOpen(alarm) },
                     onToggle = { on ->
                         val changed = alarm.copy(enabled = on, snoozeAt = null)
@@ -122,7 +124,7 @@ fun AlarmScreen(alarms: List<Alarm>, onOpen: (Alarm) -> Unit) {
 }
 
 @Composable
-private fun AlarmRow(alarm: Alarm, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmRow(alarm: Alarm, now: Long, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val image = remember(alarm.imagePath) {
         alarm.imagePath?.let { MediaFiles.loadImage(it, 160) }?.asImageBitmap()
     }
@@ -134,7 +136,7 @@ private fun AlarmRow(alarm: Alarm, onOpen: () -> Unit, onToggle: (Boolean) -> Un
         "no sound".takeIf { !alarm.ring.sound },
         "no vibration".takeIf { !alarm.ring.vibrate },
         dbText(alarm.ring.volumeDb).takeIf { alarm.ring.sound },
-        alarm.snoozeAt?.let { "snoozed, rings ${untilText(it - System.currentTimeMillis())}" },
+        alarm.snoozeAt?.let { "snoozed, rings ${untilText(it - now)}" },
     ).joinToString(" · ")
 
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
