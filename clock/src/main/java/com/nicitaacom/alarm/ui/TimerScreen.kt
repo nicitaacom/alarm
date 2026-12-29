@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,12 +41,6 @@ import com.nicitaacom.alarm.logic.secondsText
 import com.nicitaacom.alarm.ring.Notifications
 import com.nicitaacom.alarm.ring.Scheduler
 import kotlinx.coroutines.delay
-import org.json.JSONObject
-
-private val RingSettingsSaver = Saver<RingSettings, String>(
-    save = { it.toJson().toString() },
-    restore = { RingSettings.fromJson(JSONObject(it)) },
-)
 
 @Composable
 fun TimerScreen(state: State) {
@@ -59,7 +52,11 @@ fun TimerScreen(state: State) {
     var minutes by rememberSaveable { mutableStateOf("") }
     var seconds by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
-    var ring by rememberSaveable(stateSaver = RingSettingsSaver) { mutableStateOf(RingSettings(vibrate = state.settings.timerVibrate)) }
+    // null until changed here, so it follows the settings screen until then
+    var picked by rememberSaveable(stateSaver = jsonSaver<RingSettings?>(RingSettings::toJson, RingSettings::fromJson)) {
+        mutableStateOf<RingSettings?>(null)
+    }
+    val ring = picked ?: RingSettings(vibrate = state.settings.timerVibrate)
     val total = (hours.toIntOrNull() ?: 0) * 3600 + (minutes.toIntOrNull() ?: 0) * 60 + (seconds.toIntOrNull() ?: 0)
     val now by produceState(System.currentTimeMillis(), state.timers) {
         while (true) {
@@ -126,7 +123,7 @@ fun TimerScreen(state: State) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                RingSettingsSection(ring, state.settings.timerSongPath, state.settings.timerSongName) { ring = it }
+                RingSettingsSection(ring, state.settings.timerSongPath, state.settings.timerSongName) { picked = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton(
                         "Start",
@@ -171,7 +168,7 @@ fun TimerScreen(state: State) {
                     minutes = (preset.seconds / 60 % 60).toString()
                     seconds = (preset.seconds % 60).toString()
                     name = preset.name
-                    ring = preset.ring
+                    picked = preset.ring
                 },
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
