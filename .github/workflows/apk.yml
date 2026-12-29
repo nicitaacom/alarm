@@ -32,13 +32,13 @@ jobs:
           fi
 
       - name: Test and build
-        run: ./gradlew :clock:testDebugUnitTest :clock:assembleDebug
+        run: ./gradlew :clock:testDebugUnitTest :clock:assembleRelease
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp clock/build/outputs/apk/debug/clock-debug.apk alarm.apk
+          cp clock/build/outputs/apk/release/clock-release.apk alarm.apk
           notes="Built from $GITHUB_SHA. Download alarm.apk on the phone and open it."
           if [ -z "$SIGNING_KEYSTORE_FILE" ]; then
             notes="$notes Signed with a one-off key: Android refuses it over an installed Alarm."
