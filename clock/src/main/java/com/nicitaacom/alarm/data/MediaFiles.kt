@@ -19,9 +19,10 @@ object MediaFiles {
         File(context.createDeviceProtectedStorageContext().filesDir, "media").apply { mkdirs() }
 
     fun copy(context: Context, uri: Uri): Picked? {
-        val name = displayName(context, uri)
         val file = File(folder(context), UUID.randomUUID().toString())
         return try {
+            // the app that owns the file answers both, and either can throw
+            val name = displayName(context, uri)
             context.contentResolver.openInputStream(uri)?.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
                 Picked(file.absolutePath, name)
@@ -34,7 +35,7 @@ object MediaFiles {
 
     private fun displayName(context: Context, uri: Uri): String {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor -> if (cursor.moveToFirst()) return cursor.getString(0) }
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0)?.let { return it } }
         return uri.lastPathSegment ?: "file"
     }
 
