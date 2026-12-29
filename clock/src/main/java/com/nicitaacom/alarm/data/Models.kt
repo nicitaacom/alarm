@@ -13,6 +13,10 @@ data class RingSettings(
     val vibrate: Boolean = true,
     val sound: Boolean = true,
 ) {
+    /** Without an own song, the given one plays. */
+    fun withDefaultSong(path: String?, name: String?): RingSettings =
+        if (songPath == null) copy(songPath = path, songName = name) else this
+
     fun toJson(): JSONObject = JSONObject()
         .put("volumeDb", volumeDb.toDouble())
         .put("songPath", songPath)
@@ -31,6 +35,54 @@ data class RingSettings(
             songName = json.stringOrNull("songName"),
             vibrate = json.getBoolean("vibrate"),
             sound = json.getBoolean("sound"),
+        )
+    }
+}
+
+/** How a ringing alarm is stopped. A timer is always stopped by [TAP]. */
+enum class StopMethod { TAP, SWIPE, TYPE }
+
+/** What the settings screen holds. */
+data class ClockSettings(
+    val stopMethod: StopMethod = StopMethod.TAP,
+    /** the text to type when [stopMethod] is [StopMethod.TYPE] */
+    val stopText: String = "",
+    val silenceMinutes: Int = 1,
+    val snoozeMinutes: Int = 10,
+    /** 0 = an alarm starts at its full volume */
+    val alarmRampSeconds: Int = 0,
+    /** for a timer without its own song, null = the phone's default alarm sound */
+    val timerSongPath: String? = null,
+    val timerSongName: String? = null,
+    val timerRampSeconds: Int = 10,
+    val timerVibrate: Boolean = false,
+) {
+    /** With no text to type there is nothing to ask for, so 1 tap stops. */
+    val usedStopMethod: StopMethod
+        get() = if (stopMethod == StopMethod.TYPE && stopText.isBlank()) StopMethod.TAP else stopMethod
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("stopMethod", stopMethod.name)
+        .put("stopText", stopText)
+        .put("silenceMinutes", silenceMinutes)
+        .put("snoozeMinutes", snoozeMinutes)
+        .put("alarmRampSeconds", alarmRampSeconds)
+        .put("timerSongPath", timerSongPath)
+        .put("timerSongName", timerSongName)
+        .put("timerRampSeconds", timerRampSeconds)
+        .put("timerVibrate", timerVibrate)
+
+    companion object {
+        fun fromJson(json: JSONObject) = ClockSettings(
+            stopMethod = StopMethod.valueOf(json.getString("stopMethod")),
+            stopText = json.getString("stopText"),
+            silenceMinutes = json.getInt("silenceMinutes"),
+            snoozeMinutes = json.getInt("snoozeMinutes"),
+            alarmRampSeconds = json.getInt("alarmRampSeconds"),
+            timerSongPath = json.stringOrNull("timerSongPath"),
+            timerSongName = json.stringOrNull("timerSongName"),
+            timerRampSeconds = json.getInt("timerRampSeconds"),
+            timerVibrate = json.getBoolean("timerVibrate"),
         )
     }
 }

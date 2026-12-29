@@ -143,3 +143,18 @@ fun StepButton(@DrawableRes icon: Int, description: String, onStep: () -> Unit, 
         interactionSource = interaction,
     ) { Icon(painterResource(icon), contentDescription = description) }
 }
+
+/** A square button with only an icon, such as the gear. */
+@Composable
+fun IconSquareButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.size(48.dp),
+        shape = ButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        contentPadding = PaddingValues(0.dp),
+    ) { Icon(painterResource(icon), contentDescription = description) }
+}

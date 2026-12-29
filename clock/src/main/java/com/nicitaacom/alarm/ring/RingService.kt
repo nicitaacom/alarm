@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import com.nicitaacom.alarm.data.RingSettings
+import com.nicitaacom.alarm.data.StopMethod
 import com.nicitaacom.alarm.data.Store
 import com.nicitaacom.alarm.logic.clockText
 import com.nicitaacom.alarm.logic.secondsText
@@ -25,6 +26,12 @@ data class RingItem(
     val subtitle: String,
     val imagePath: String?,
     val ring: RingSettings,
+    val rampSeconds: Int,
+    /** unanswered for this many millis, the ring ends and is shown as missed */
+    val silenceAfter: Long,
+    val stopMethod: StopMethod = StopMethod.TAP,
+    val stopText: String = "",
+    val snoozeMinutes: Int = 0,
 ) {
     val canSnooze: Boolean get() = !isTimer
 }
@@ -40,7 +47,7 @@ object Ringing {
 }
 
 /**
- * Rings until Stop or Snooze. A 2nd ring that arrives while 1 is ringing goes on top, and the 1st
+ * Rings until Stop, Snooze or the silence time. A 2nd ring that arrives while 1 is ringing goes on top, and the 1st
  * comes back after it.
  */
 class RingService : Service() {
@@ -86,11 +93,21 @@ class RingService : Service() {
 
     /** Reads what has to ring and moves the saved data on: next weekday, off, or timer finished. */
     private fun take(kind: Kind, id: Long): RingItem? {
+        val settings = Store.state.value.settings
         if (kind == Kind.TIMER) {
             val timer = Store.timer(id) ?: return null
             Store.removeTimer(id)
             Notifications.cancelTimer(this, id)
-            return RingItem(id, true, timer.name, "${secondsText(timer.seconds.toLong())} is over", null, timer.ring)
+            return RingItem(
+                id = id,
+                isTimer = true,
+                title = timer.name,
+                subtitle = "${secondsText(timer.seconds.toLong())} is over",
+                imagePath = null,
+                ring = timer.ring.withDefaultSong(settings.timerSongPath, settings.timerSongName),
+                rampSeconds = settings.timerRampSeconds,
+                silenceAfter = TIMER_SILENCE_AFTER,
+            )
         }
         val saved = Store.alarm(id) ?: return null
         if (kind == Kind.ALARM && !saved.enabled) return null
@@ -102,7 +119,19 @@ class RingService : Service() {
         Store.putAlarm(alarm)
         Scheduler.schedule(this, alarm)
         val time = clockText(alarm.hour, alarm.minute)
-        return RingItem(id, false, alarm.name.ifBlank { "Alarm" }, time, alarm.imagePath, alarm.ring)
+        return RingItem(
+            id = id,
+            isTimer = false,
+            title = alarm.name.ifBlank { "Alarm" },
+            subtitle = time,
+            imagePath = alarm.imagePath,
+            ring = alarm.ring,
+            rampSeconds = settings.alarmRampSeconds,
+            silenceAfter = settings.silenceMinutes * 60_000L,
+            stopMethod = settings.usedStopMethod,
+            stopText = settings.stopText,
+            snoozeMinutes = settings.snoozeMinutes,
+        )
     }
 
     private fun goForeground(item: RingItem?) {
@@ -111,20 +140,20 @@ class RingService : Service() {
     }
 
     private fun present(item: RingItem) {
-        wakeLock.acquire(GIVE_UP_AFTER + 60_000)
+        wakeLock.acquire(item.silenceAfter + 60_000)
         Ringing.show(item)
         getSystemService(NotificationManager::class.java)
             .notify(Notifications.RING_ID, Notifications.ringing(this, item))
-        output.start(item.ring)
+        output.start(item.ring, item.rampSeconds)
         handler.removeCallbacks(giveUp)
-        handler.postDelayed(giveUp, GIVE_UP_AFTER)
+        handler.postDelayed(giveUp, item.silenceAfter)
     }
 
     private fun snooze() {
         val item = queue.lastOrNull()
         val alarm = item?.takeIf { it.canSnooze }?.let { Store.alarm(it.id) }
         if (alarm != null) {
-            val snoozed = alarm.copy(snoozeAt = System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L)
+            val snoozed = alarm.copy(snoozeAt = System.currentTimeMillis() + item.snoozeMinutes * 60_000L)
             Store.putAlarm(snoozed)
             Scheduler.schedule(this, snoozed)
         }
@@ -156,8 +185,7 @@ class RingService : Service() {
         const val ACTION_SNOOZE = "snooze"
         const val EXTRA_KIND = "kind"
         const val EXTRA_ID = "id"
-        const val SNOOZE_MINUTES = 5
-        private const val GIVE_UP_AFTER = 10 * 60_000L
+        private const val TIMER_SILENCE_AFTER = 10 * 60_000L
 
         fun send(context: Context, action: String) {
             context.startService(Intent(context, RingService::class.java).setAction(action))

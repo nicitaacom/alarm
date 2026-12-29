@@ -41,31 +41,17 @@ import kotlinx.coroutines.withContext
 
 /** Sound, volume, song and vibration: the same controls for an alarm and a timer. */
 @Composable
-fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+fun RingSettingsSection(
+    settings: RingSettings,
+    /** plays when [settings] has no own song, null = the phone's default alarm sound */
+    defaultSongPath: String? = null,
+    defaultSongName: String? = null,
+    onChange: (RingSettings) -> Unit,
+) {
     val latest by rememberUpdatedState(settings)
-    val output = remember { RingOutput(context) }
-    var playing by remember { mutableStateOf(false) }
-
-    fun stopPreview() {
-        output.stop()
-        playing = false
-    }
-    DisposableEffect(Unit) { onDispose { output.stop() } }
-    // leaving the app, or an alarm that covers the screen, ends the preview
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { stopPreview() }
-
-    val pickSong = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val picked = withContext(Dispatchers.IO) { MediaFiles.copy(context, uri) }
-            if (picked == null) {
-                Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
-            } else {
-                onChange(latest.copy(songPath = picked.path, songName = picked.name, sound = true))
-            }
-        }
+    val preview = rememberPreview()
+    val pickSong = rememberSongPicker {
+        onChange(latest.copy(songPath = it.path, songName = it.name, sound = true))
     }
 
     Card(
@@ -77,16 +63,18 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ToggleRow("Sound", settings.sound) {
-                stopPreview()
+                preview.stop()
                 onChange(settings.copy(sound = it))
             }
             if (settings.sound) {
                 VolumeControl(settings.volumeDb) {
                     onChange(settings.copy(volumeDb = it))
-                    if (playing) output.setVolume(it)
+                    if (preview.playing) preview.output.setVolume(it)
                 }
                 Text(
-                    settings.songName ?: "Phone's default alarm sound",
+                    settings.songName
+                        ?: defaultSongName?.let { "Timer sound: $it" }
+                        ?: "Phone's default alarm sound",
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -95,8 +83,8 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
                     SecondaryButton(
                         "Own song",
                         onClick = {
-                            stopPreview()
-                            pickSong.launch(arrayOf("audio/*"))
+                            preview.stop()
+                            pickSong()
                         },
                         modifier = Modifier.weight(1f),
                         icon = R.drawable.ic_music,
@@ -105,7 +93,7 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
                         SecondaryButton(
                             "Default sound",
                             onClick = {
-                                stopPreview()
+                                preview.stop()
                                 onChange(settings.copy(songPath = null, songName = null))
                             },
                             modifier = Modifier.weight(1f),
@@ -115,28 +103,73 @@ fun RingSettingsSection(settings: RingSettings, onChange: (RingSettings) -> Unit
             }
             ToggleRow("Vibration", settings.vibrate) {
                 onChange(settings.copy(vibrate = it))
-                if (playing) {
-                    if (it || settings.sound) output.setVibration(it) else stopPreview()
+                if (preview.playing) {
+                    if (it || settings.sound) preview.output.setVibration(it) else preview.stop()
                 }
             }
             // the same sound and vibration as the real ring
             if (settings.sound || settings.vibrate) {
                 SecondaryButton(
-                    if (playing) "Stop" else "Preview",
+                    if (preview.playing) "Stop" else "Preview",
                     onClick = {
-                        if (playing) {
-                            stopPreview()
+                        if (preview.playing) {
+                            preview.stop()
                         } else {
-                            output.start(settings)
-                            playing = true
+                            preview.start(settings.withDefaultSong(defaultSongPath, defaultSongName))
                         }
                     },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    icon = if (playing) R.drawable.ic_stop else R.drawable.ic_play,
+                    icon = if (preview.playing) R.drawable.ic_stop else R.drawable.ic_play,
                 )
             }
         }
     }
+}
+
+/** The sound and vibration of a ring, played on request while its settings are open. */
+class Preview(val output: RingOutput) {
+    var playing by mutableStateOf(false)
+        private set
+
+    fun start(settings: RingSettings) {
+        output.start(settings)
+        playing = true
+    }
+
+    fun stop() {
+        output.stop()
+        playing = false
+    }
+}
+
+@Composable
+fun rememberPreview(): Preview {
+    val context = LocalContext.current
+    val preview = remember { Preview(RingOutput(context)) }
+    DisposableEffect(Unit) { onDispose { preview.stop() } }
+    // leaving the screen, or an alarm that covers it, ends the preview
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { preview.stop() }
+    return preview
+}
+
+/** Opens the file picker for a song and hands over the copy of the picked one. */
+@Composable
+fun rememberSongPicker(onPicked: (MediaFiles.Picked) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val latest by rememberUpdatedState(onPicked)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val picked = withContext(Dispatchers.IO) { MediaFiles.copy(context, uri) }
+            if (picked == null) {
+                Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
+            } else {
+                latest(picked)
+            }
+        }
+    }
+    return { launcher.launch(arrayOf("audio/*")) }
 }
 
 @Composable

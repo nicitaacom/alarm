@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,8 +92,14 @@ class MainActivity : ComponentActivity() {
         // the alarm open in the editor: its starting values, kept across the file picker
         var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Alarm?>(null) }
 
+        var inSettings by rememberSaveable { mutableStateOf(false) }
+
         AskForNotifications()
 
+        if (inSettings) {
+            SettingsScreen(state.settings) { inSettings = false }
+            return
+        }
         val open = editing
         if (open != null) {
             AlarmEditor(open) { editing = null }
@@ -123,6 +130,9 @@ class MainActivity : ComponentActivity() {
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                    IconSquareButton(R.drawable.ic_settings, "Settings", { inSettings = true })
+                }
                 MissingPermission()
                 Box(Modifier.weight(1f)) {
                     when (tab) {

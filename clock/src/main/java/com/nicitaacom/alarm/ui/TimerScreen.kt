@@ -59,7 +59,7 @@ fun TimerScreen(state: State) {
     var minutes by rememberSaveable { mutableStateOf("") }
     var seconds by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
-    var ring by rememberSaveable(stateSaver = RingSettingsSaver) { mutableStateOf(RingSettings()) }
+    var ring by rememberSaveable(stateSaver = RingSettingsSaver) { mutableStateOf(RingSettings(vibrate = state.settings.timerVibrate)) }
     val total = (hours.toIntOrNull() ?: 0) * 3600 + (minutes.toIntOrNull() ?: 0) * 60 + (seconds.toIntOrNull() ?: 0)
     val now by produceState(System.currentTimeMillis(), state.timers) {
         while (true) {
@@ -126,7 +126,7 @@ fun TimerScreen(state: State) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                RingSettingsSection(ring) { ring = it }
+                RingSettingsSection(ring, state.settings.timerSongPath, state.settings.timerSongName) { ring = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton(
                         "Start",

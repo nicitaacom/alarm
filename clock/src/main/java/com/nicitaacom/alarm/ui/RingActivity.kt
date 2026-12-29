@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nicitaacom.alarm.data.MediaFiles
+import com.nicitaacom.alarm.data.StopMethod
 import com.nicitaacom.alarm.ring.RingItem
 import com.nicitaacom.alarm.ring.RingService
 import com.nicitaacom.alarm.ring.Ringing
@@ -49,7 +51,8 @@ class RingActivity : ComponentActivity() {
                 LaunchedEffect(item) { if (item == null) finish() }
                 // Back must not hide a ringing alarm: only Stop and Snooze end it
                 BackHandler {}
-                item?.let { RingScreen(it) }
+                // a 2nd ring starts with an empty text field and the swipe thumb in the middle
+                item?.let { key(it.id, it.isTimer) { RingScreen(it) } }
             }
         }
     }
@@ -85,22 +88,16 @@ class RingActivity : ComponentActivity() {
                         )
                     }
                 }
-                if (item.canSnooze) {
-                    SecondaryButton(
-                        "Snooze ${RingService.SNOOZE_MINUTES} min",
-                        onClick = { RingService.send(this@RingActivity, RingService.ACTION_SNOOZE) },
-                        modifier = Modifier.fillMaxWidth().height(72.dp),
-                        textSize = 20.sp,
-                    )
-                    Spacer(Modifier.height(16.dp))
+                when (item.stopMethod) {
+                    StopMethod.TAP -> TapControls(item, ::snooze, ::stop)
+                    StopMethod.SWIPE -> SwipeControl(item.snoozeMinutes, ::snooze, ::stop)
+                    StopMethod.TYPE -> TypeControls(item, ::snooze, ::stop)
                 }
-                PrimaryButton(
-                    "Stop",
-                    onClick = { RingService.send(this@RingActivity, RingService.ACTION_STOP) },
-                    modifier = Modifier.fillMaxWidth().height(88.dp),
-                    textSize = 28.sp,
-                )
             }
         }
     }
+
+    private fun stop() = RingService.send(this, RingService.ACTION_STOP)
+
+    private fun snooze() = RingService.send(this, RingService.ACTION_SNOOZE)
 }

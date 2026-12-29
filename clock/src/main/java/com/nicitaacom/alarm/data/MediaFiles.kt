@@ -63,6 +63,7 @@ object MediaFiles {
             }
             state.presets.forEach { add(it.ring.songPath) }
             state.timers.forEach { add(it.ring.songPath) }
+            add(state.settings.timerSongPath)
         }
         folder(context).listFiles()?.forEach { if (it.absolutePath !in used) it.delete() }
     }

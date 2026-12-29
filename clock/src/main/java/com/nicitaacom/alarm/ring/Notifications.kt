@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import com.nicitaacom.alarm.R
 import com.nicitaacom.alarm.data.RunningTimer
+import com.nicitaacom.alarm.data.StopMethod
 import com.nicitaacom.alarm.logic.countdownText
 import com.nicitaacom.alarm.ui.MainActivity
 import com.nicitaacom.alarm.ui.RingActivity
@@ -49,7 +50,10 @@ object Notifications {
             .setFullScreenIntent(full, true)
             .setForegroundServiceBehavior31()
         if (item?.canSnooze == true) builder.addAction(action(context, "Snooze", RingService.ACTION_SNOOZE))
-        builder.addAction(action(context, "Stop", RingService.ACTION_STOP))
+        // a Stop button here would skip the swipe or the typing
+        if (item == null || item.stopMethod == StopMethod.TAP) {
+            builder.addAction(action(context, "Stop", RingService.ACTION_STOP))
+        }
         return builder.build()
     }
 

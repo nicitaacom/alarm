@@ -13,6 +13,7 @@ data class State(
     val timers: List<RunningTimer> = emptyList(),
     val stopwatch: Stopwatch = Stopwatch(),
     val savedTimes: List<SavedTime> = emptyList(),
+    val settings: ClockSettings = ClockSettings(),
 )
 
 /**
@@ -81,6 +82,7 @@ object Store {
         .put("timers", JSONArray(state.timers.map { it.toJson() }))
         .put("stopwatch", state.stopwatch.toJson())
         .put("savedTimes", JSONArray(state.savedTimes.map { it.toJson() }))
+        .put("settings", state.settings.toJson())
 
     private fun parse(json: JSONObject): State = State(
         alarms = json.getJSONArray("alarms").objects(Alarm::fromJson),
@@ -88,6 +90,8 @@ object Store {
         timers = json.getJSONArray("timers").objects(RunningTimer::fromJson),
         stopwatch = Stopwatch.fromJson(json.getJSONObject("stopwatch")),
         savedTimes = json.getJSONArray("savedTimes").objects(SavedTime::fromJson),
+        // state saved before the settings screen existed has no settings
+        settings = json.optJSONObject("settings")?.let(ClockSettings::fromJson) ?: ClockSettings(),
     )
 
     private fun <T> JSONArray.objects(read: (JSONObject) -> T): List<T> =
