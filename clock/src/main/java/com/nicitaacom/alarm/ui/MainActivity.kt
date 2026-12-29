@@ -46,12 +46,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.nicitaacom.alarm.R
 import com.nicitaacom.alarm.data.Alarm
 import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.Store
 import com.nicitaacom.alarm.ring.Ringing
 import com.nicitaacom.alarm.ring.Scheduler
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var tab by mutableIntStateOf(TAB_ALARM)
@@ -67,18 +72,21 @@ class MainActivity : ComponentActivity() {
             tab = savedInstanceState.getInt(EXTRA_TAB)
         }
         Scheduler.scheduleAll(this)
+        // while this screen is in front, a ring opens RingActivity: opened from the launcher during a ring, or a
+        // ring that starts now
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                Ringing.current.map { it != null }.distinctUntilChanged().collect { ringing ->
+                    if (ringing) startActivity(Intent(this@MainActivity, RingActivity::class.java))
+                }
+            }
+        }
         setContent { ClockTheme { Home() } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         tab = intent.getIntExtra(EXTRA_TAB, tab)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // opened from the launcher while something rings: show Stop and Snooze
-        if (Ringing.current.value != null) startActivity(Intent(this, RingActivity::class.java))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

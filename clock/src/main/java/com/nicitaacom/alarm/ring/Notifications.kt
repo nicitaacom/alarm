@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import com.nicitaacom.alarm.R
+import com.nicitaacom.alarm.data.MediaFiles
 import com.nicitaacom.alarm.data.RunningTimer
 import com.nicitaacom.alarm.data.StopMethod
 import com.nicitaacom.alarm.logic.countdownText
@@ -49,6 +51,11 @@ object Notifications {
             .setContentIntent(full)
             .setFullScreenIntent(full, true)
             .setForegroundServiceBehavior31()
+        // while the phone is in use only this notification shows, not RingActivity, so the image is in it too
+        item?.imagePath?.let { MediaFiles.loadImage(it, 800) }?.let { image ->
+            builder.setLargeIcon(image)
+                .setStyle(Notification.BigPictureStyle().bigPicture(image).bigLargeIcon(null as Bitmap?))
+        }
         if (item?.canSnooze == true) builder.addAction(action(context, "Snooze", RingService.ACTION_SNOOZE))
         // a Stop button here would skip the swipe or the typing
         if (item == null || item.stopMethod == StopMethod.TAP) {

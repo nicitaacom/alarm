@@ -28,7 +28,8 @@ All under `clock/src/main/java/com/nicitaacom/alarm/`
 1. `Scheduler.schedule` hands the time to Android with `AlarmManager.setAlarmClock`
 2. At that time `AlarmReceiver` starts `RingService`
 3. `RingService` moves the alarm on (next weekday, or off), then plays the song and vibrates
-4. `RingActivity` shows the image, the name and the way to stop over the lock screen
+4. `RingActivity` shows the image, the name and the way to stop over the lock screen. It also opens while the clock
+   is in front. While another screen is in use, Android shows only the notification, with the image in it
 5. Stop ends it, Snooze rings again after the snooze length, and after the silence time without either it is shown
    as missed
 
