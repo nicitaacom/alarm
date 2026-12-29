@@ -49,7 +49,7 @@ class RingOutput(private val context: Context) {
     }
 
     fun setVibration(on: Boolean) {
-        if (on) vibrate() else vibrator.cancel()
+        if (on) vibrate() else stopVibrating()
     }
 
     fun stop() {
@@ -57,7 +57,7 @@ class RingOutput(private val context: Context) {
         rampStep = null
         player?.release()
         player = null
-        vibrator.cancel()
+        stopVibrating()
         if (raised) AlarmStream.putBack(audio)
         raised = false
     }
@@ -113,5 +113,18 @@ class RingOutput(private val context: Context) {
     private fun vibrate() {
         // the alarm usage in the attributes lets the phone vibrate while the screen is off
         vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0), attributes)
+        vibrating = this
+    }
+
+    /** `cancel()` ends every vibration of Alarm, so only the output that vibrates calls it. */
+    private fun stopVibrating() {
+        if (vibrating !== this) return
+        vibrator.cancel()
+        vibrating = null
+    }
+
+    private companion object {
+        /** whose vibration is on: a preview that ends must not silence an alarm that started meanwhile */
+        var vibrating: RingOutput? = null
     }
 }

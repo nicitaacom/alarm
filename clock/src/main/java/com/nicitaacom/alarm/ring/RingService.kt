@@ -62,6 +62,8 @@ class RingService : Service() {
         output = RingOutput(this)
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alarm:ring")
+        // each ring acquires it again, and 1 release at the end has to be enough
+        wakeLock.setReferenceCounted(false)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -150,9 +152,13 @@ class RingService : Service() {
     }
 
     private fun snooze() {
-        val item = queue.lastOrNull()
-        val alarm = item?.takeIf { it.canSnooze }?.let { Store.alarm(it.id) }
-        if (alarm != null) {
+        // a timer that came on top just before the tap on Snooze keeps ringing
+        val item = queue.lastOrNull()?.takeIf { it.canSnooze }
+        if (item == null) {
+            if (queue.isEmpty()) stopSelf()
+            return
+        }
+        Store.alarm(item.id)?.let { alarm ->
             val snoozed = alarm.copy(snoozeAt = System.currentTimeMillis() + item.snoozeMinutes * 60_000L)
             Store.putAlarm(snoozed)
             Scheduler.schedule(this, snoozed)
